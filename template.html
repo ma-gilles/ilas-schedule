@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ILAS 2026 — Schedule</title>
+<style>
+  :root {
+    --bg: #f7f7f5;
+    --fg: #1a1a1a;
+    --muted: #6b6b6b;
+    --line: #e4e4e0;
+    --card: #ffffff;
+    --accent: #8b1a1a;     /* Virginia Tech maroon-ish */
+    --accent-2: #c75a26;
+    --break: #f0eee8;
+    --talk: #eef4ff;
+    --talk-border: #b9cdf0;
+    --ms-border: #e6d5b8;
+    --ms-bg: #fffaf0;
+    --shadow: 0 8px 28px rgba(0,0,0,0.18);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", Helvetica, Arial, sans-serif; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  header.page {
+    background: linear-gradient(180deg, #861f1f 0%, #6a1818 100%);
+    color: #fff; padding: 20px 28px;
+  }
+  header.page h1 { margin: 0 0 4px; font-size: 22px; font-weight: 600; letter-spacing: 0.2px; }
+  header.page .sub { font-size: 13px; opacity: 0.82; }
+  header.page .sub a { color: #ffd9a8; }
+
+  nav.days { display: flex; gap: 4px; padding: 10px 28px 0; background: #fff; border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 10; flex-wrap: wrap; }
+  nav.days button {
+    background: transparent; border: 0; padding: 10px 14px; cursor: pointer;
+    font: inherit; color: var(--muted); border-bottom: 3px solid transparent;
+    border-radius: 0; margin-bottom: -1px;
+  }
+  nav.days button.active { color: var(--fg); border-bottom-color: var(--accent); font-weight: 600; }
+  nav.days button:hover { color: var(--fg); }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 20px 28px 60px; }
+
+  .time-group { display: grid; grid-template-columns: 92px 1fr; gap: 14px; padding: 12px 0;
+    border-top: 1px solid var(--line); }
+  .time-group:first-of-type { border-top: 0; }
+  .time-col { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; padding-top: 6px;
+    text-align: right; white-space: nowrap; }
+  .time-col .end { color: #999; font-size: 12px; display: block; }
+
+  .slot-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .slot-col.parallel { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 14px; min-width: 0;
+  }
+  .card.break { background: var(--break); color: var(--muted); }
+  .card.talk { background: var(--talk); border-color: var(--talk-border); }
+  .card.ms { background: var(--ms-bg); border-color: var(--ms-border); cursor: pointer; transition: transform .05s, box-shadow .05s; }
+  .card.ms:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0,0,0,0.06); }
+  .card.ms .ms-head { display: flex; align-items: center; gap: 8px; }
+  .badge { display: inline-block; background: var(--accent); color: #fff; font-size: 11px;
+    padding: 2px 7px; border-radius: 99px; letter-spacing: 0.3px; font-weight: 600; }
+  .badge.slot { background: var(--accent-2); }
+  .card .title { font-weight: 600; font-size: 15px; margin: 2px 0; line-height: 1.3; }
+  .card .meta { color: var(--muted); font-size: 12.5px; }
+  .card .meta b { color: var(--fg); font-weight: 600; }
+  .card.ms .count { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+
+  /* Modal */
+  .backdrop {
+    position: fixed; inset: 0; background: rgba(20, 18, 16, 0.45);
+    display: none; align-items: flex-start; justify-content: center; padding: 6vh 16px; z-index: 100;
+  }
+  .backdrop.open { display: flex; }
+  .modal {
+    background: #fff; border-radius: 12px; max-width: 760px; width: 100%; max-height: 88vh;
+    box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column;
+  }
+  .modal header {
+    padding: 16px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: flex-start; gap: 12px;
+  }
+  .modal header .htitle { flex: 1; min-width: 0; }
+  .modal header .htitle .ms-code { color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: 0.4px; }
+  .modal header .htitle h2 { margin: 2px 0 4px; font-size: 17px; line-height: 1.3; }
+  .modal header .htitle .when { color: var(--muted); font-size: 12.5px; }
+  .modal header button.close {
+    background: transparent; border: 0; font-size: 20px; cursor: pointer; color: var(--muted);
+    padding: 4px 8px; border-radius: 6px;
+  }
+  .modal header button.close:hover { background: var(--line); color: var(--fg); }
+
+  .talk-list { overflow-y: auto; padding: 6px 0; }
+  .talk-row {
+    padding: 12px 20px; border-bottom: 1px solid var(--line); cursor: pointer;
+    transition: background .08s;
+  }
+  .talk-row:last-child { border-bottom: 0; }
+  .talk-row:hover { background: #faf8f3; }
+  .talk-row .row-head { display: grid; grid-template-columns: 60px 1fr auto; gap: 10px; align-items: baseline; }
+  .talk-row .time { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .talk-row .who { font-weight: 600; }
+  .talk-row .affil { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 6px; }
+  .talk-row .chev { color: var(--muted); font-size: 13px; }
+  .talk-row .ttl { margin-top: 2px; color: #333; font-size: 14px; line-height: 1.35; }
+  .talk-row.open { background: #fbf6ec; }
+  .talk-row .abstract {
+    display: none; margin-top: 10px; padding: 10px 12px; background: #fff; border: 1px solid var(--line);
+    border-radius: 6px; white-space: pre-wrap; font-size: 13.5px; line-height: 1.55; color: #2a2a2a;
+  }
+  .talk-row.open .abstract { display: block; }
+  .talk-row .coauthors { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+
+  .empty { color: var(--muted); padding: 30px; text-align: center; }
+
+  @media (max-width: 640px) {
+    main { padding: 16px; }
+    nav.days { padding-left: 12px; padding-right: 12px; }
+    header.page { padding: 16px; }
+    .time-group { grid-template-columns: 72px 1fr; gap: 10px; }
+    .talk-row .row-head { grid-template-columns: 50px 1fr auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="page">
+  <h1 id="page-title">ILAS 2026 — Schedule</h1>
+  <div class="sub" id="page-sub"></div>
+</header>
+
+<nav class="days" id="day-tabs"></nav>
+
+<main id="day-view"></main>
+
+<div class="backdrop" id="backdrop" role="dialog" aria-modal="true">
+  <div class="modal" id="modal">
+    <header>
+      <div class="htitle">
+        <div class="ms-code" id="m-code"></div>
+        <h2 id="m-title"></h2>
+        <div class="when" id="m-when"></div>
+      </div>
+      <button class="close" id="m-close" aria-label="Close">✕</button>
+    </header>
+    <div class="talk-list" id="m-talks"></div>
+  </div>
+</div>
+
+<script id="schedule-data" type="application/json">__DATA__</script>
+<script>
+(function () {
+  "use strict";
+  const data = JSON.parse(document.getElementById("schedule-data").textContent);
+  document.getElementById("page-title").textContent = data.title;
+  document.getElementById("page-sub").innerHTML =
+    data.subtitle + ' · <a href="' + data.source + '" target="_blank" rel="noopener">source</a>';
+
+  // ---------- helpers ----------
+  function fmtDayLabel(iso) {
+    // Build a UTC date to avoid TZ shifting; we only use it to derive weekday/month label.
+    const [y, m, d] = iso.split("-").map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    const wd = dt.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+    const md = dt.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+    return { wd, md };
+  }
+  function el(tag, attrs, ...kids) {
+    const e = document.createElement(tag);
+    if (attrs) for (const k in attrs) {
+      if (k === "class") e.className = attrs[k];
+      else if (k === "text") e.textContent = attrs[k];
+      else if (k === "html") e.innerHTML = attrs[k];
+      else if (k.startsWith("on") && typeof attrs[k] === "function")
+        e.addEventListener(k.slice(2), attrs[k]);
+      else e.setAttribute(k, attrs[k]);
+    }
+    for (const k of kids) if (k != null) e.append(k.nodeType ? k : document.createTextNode(k));
+    return e;
+  }
+  function personList(people) {
+    return people.map(p => p.affiliation ? p.name + " (" + p.affiliation + ")" : p.name).join(", ");
+  }
+
+  // ---------- day tabs ----------
+  const tabsEl = document.getElementById("day-tabs");
+  const viewEl = document.getElementById("day-view");
+  let activeIdx = 0;
+
+  data.days.forEach((day, idx) => {
+    const { wd, md } = fmtDayLabel(day.date);
+    const btn = el("button", {
+      onclick: () => { activeIdx = idx; render(); }
+    });
+    btn.innerHTML = '<b>' + wd + '</b> <span style="opacity:.7">' + md + '</span>';
+    btn.dataset.idx = idx;
+    tabsEl.append(btn);
+  });
+
+  // Default to today if it's within the conference, otherwise first day.
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayMatch = data.days.findIndex(d => d.date === todayIso);
+  if (todayMatch >= 0) activeIdx = todayMatch;
+
+  function render() {
+    [...tabsEl.children].forEach((b, i) => b.classList.toggle("active", i === activeIdx));
+    const day = data.days[activeIdx];
+    viewEl.innerHTML = "";
+    if (!day || !day.slots.length) {
+      viewEl.append(el("div", { class: "empty", text: "No sessions scheduled." }));
+      return;
+    }
+    // Group slots by start time so parallel MS slots line up in one row.
+    const groups = new Map();
+    for (const s of day.slots) {
+      if (!groups.has(s.start)) groups.set(s.start, []);
+      groups.get(s.start).push(s);
+    }
+    for (const [start, slots] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+      const endTimes = slots.map(s => s.end).sort();
+      const endLabel = endTimes[endTimes.length - 1];
+      const group = el("div", { class: "time-group" });
+      const tc = el("div", { class: "time-col" });
+      tc.append(start, el("span", { class: "end", text: "→ " + endLabel }));
+      const sc = el("div", { class: "slot-col" + (slots.length > 1 ? " parallel" : "") });
+      for (const s of slots) sc.append(renderSlot(s, day.date));
+      group.append(tc, sc);
+      viewEl.append(group);
+    }
+  }
+
+  function renderSlot(s, dateIso) {
+    if (s.type === "Break") {
+      return el("div", { class: "card break", text: "☕  " + (s.title || "Break") });
+    }
+    if (s.type === "Talk") {
+      const c = el("div", { class: "card talk" });
+      if (s.kind === "Plenary") {
+        const head = el("div", { class: "ms-head" });
+        head.append(el("span", { class: "badge", text: "PLENARY" }));
+        c.append(head);
+      }
+      c.append(el("div", { class: "title", text: s.title }));
+      const meta = [];
+      if (s.presenters && s.presenters.length) meta.push("<b>" + personList(s.presenters) + "</b>");
+      if (s.room) meta.push(s.room);
+      if (meta.length) c.append(el("div", { class: "meta", html: meta.join(" · ") }));
+      if (s.abstract) {
+        c.style.cursor = "pointer";
+        c.title = "Click for abstract";
+        c.addEventListener("click", () => openSingleTalkModal(s, dateIso));
+      }
+      return c;
+    }
+    if (s.type === "MS") {
+      const c = el("div", { class: "card ms" });
+      const head = el("div", { class: "ms-head" });
+      if (s.code) head.append(el("span", { class: "badge", text: s.code }));
+      if (s.slotLabel) head.append(el("span", { class: "badge slot", text: "Slot " + s.slotLabel }));
+      c.append(head);
+      c.append(el("div", { class: "title", text: s.title }));
+      const meta = [];
+      if (s.room) meta.push(s.room);
+      meta.push(s.talks.length + " talk" + (s.talks.length === 1 ? "" : "s"));
+      c.append(el("div", { class: "count", text: meta.join(" · ") }));
+      c.addEventListener("click", () => openMS(s, dateIso));
+      return c;
+    }
+    // Fallback (unknown type)
+    return el("div", { class: "card", text: s.title || s.type });
+  }
+
+  // ---------- modal ----------
+  const backdrop = document.getElementById("backdrop");
+  const mCode = document.getElementById("m-code");
+  const mTitle = document.getElementById("m-title");
+  const mWhen = document.getElementById("m-when");
+  const mTalks = document.getElementById("m-talks");
+
+  function openMS(s, dateIso) {
+    mCode.textContent = [s.code, s.slotLabel ? "Slot " + s.slotLabel : ""].filter(Boolean).join(" · ");
+    mTitle.textContent = s.title;
+    const { wd, md } = fmtDayLabel(dateIso);
+    mWhen.textContent = wd + ", " + md + " · " + s.start + "–" + s.end + (s.room ? " · " + s.room : "");
+    mTalks.innerHTML = "";
+    if (!s.talks.length) {
+      mTalks.append(el("div", { class: "empty", text: "No talks listed for this slot." }));
+    } else {
+      for (const t of s.talks) mTalks.append(renderTalkRow(t));
+    }
+    backdrop.classList.add("open");
+  }
+
+  function openSingleTalkModal(s, dateIso) {
+    mCode.textContent = s.kind === "Plenary" ? "Plenary Talk" : "Featured";
+    mTitle.textContent = s.title;
+    const { wd, md } = fmtDayLabel(dateIso);
+    mWhen.textContent = wd + ", " + md + " · " + s.start + "–" + s.end + (s.room ? " · " + s.room : "");
+    mTalks.innerHTML = "";
+    mTalks.append(renderTalkRow({
+      start: s.start, end: s.end, title: s.title,
+      presenters: s.presenters || [], coauthors: s.coauthors || [],
+      abstract: s.abstract,
+    }, true));
+    backdrop.classList.add("open");
+  }
+
+  function renderTalkRow(t, autoOpen) {
+    const row = el("div", { class: "talk-row" });
+    const head = el("div", { class: "row-head" });
+    head.append(el("span", { class: "time", text: t.start || "" }));
+    const who = el("span", { class: "who" });
+    if (t.presenters && t.presenters.length) {
+      who.textContent = t.presenters.map(p => p.name).join(", ");
+      const affils = [...new Set(t.presenters.map(p => p.affiliation).filter(Boolean))];
+      if (affils.length) who.append(el("span", { class: "affil", text: affils.join(" · ") }));
+    } else {
+      who.textContent = "(speaker TBA)";
+    }
+    head.append(who);
+    head.append(el("span", { class: "chev", text: "▾" }));
+    row.append(head);
+    row.append(el("div", { class: "ttl", text: t.title }));
+    if (t.coauthors && t.coauthors.length) {
+      row.append(el("div", { class: "coauthors", text: "Co-authors: " + personList(t.coauthors) }));
+    }
+    const abs = el("div", { class: "abstract" });
+    abs.textContent = t.abstract || "(No abstract provided.)";
+    row.append(abs);
+    row.addEventListener("click", (ev) => {
+      // Don't toggle when clicking on selectable text inside the abstract.
+      if (ev.target.closest(".abstract")) return;
+      row.classList.toggle("open");
+    });
+    if (autoOpen) row.classList.add("open");
+    return row;
+  }
+
+  function closeModal() { backdrop.classList.remove("open"); }
+  document.getElementById("m-close").addEventListener("click", closeModal);
+  backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeModal(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+
+  render();
+})();
+</script>
+</body>
+</html>
